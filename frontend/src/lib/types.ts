@@ -618,3 +618,17 @@ export interface PlayerDetail {
   games: { id: string; date: string; week: number | null; home: boolean; opp: string; result: string | null; score: string | null; stats: string[] }[];
   summary: { labels: string[]; descs: string[]; splits: { label: string; stats: string[] }[] };
 }
+
+export interface NewsTickerItem {
+  id: string;
+  sport: "nfl" | "nba";
+  source: string;
+  text: string;
+  created_at: string;
+  url: string;
+}
+
+export interface NewsTickerResponse {
+  items: NewsTickerItem[];
+  updated_at: string;
+}

@@ -16,6 +16,7 @@ import type {
   AuthResponse,
   PowerRankingEntry,
   AdminUser,
+  NewsTickerResponse,
 } from "./types";
 
 const BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -229,4 +230,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ new_password: newPassword }),
     }),
+  newsTicker: (sport: "nfl" | "nba" | "all" = "all", limit = 20) =>
+    req<NewsTickerResponse>(`/news/ticker?sport=${sport}&limit=${limit}`),
 };

@@ -3,6 +3,7 @@ import { useAuth } from "./lib/AuthContext";
 import { Sidebar } from "./components/Sidebar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { TeamAccentSync } from "./components/TeamAccentSync";
+import { NewsTicker } from "./components/NewsTicker";
 import { Home } from "./pages/Home";
 import { Picker } from "./pages/Picker";
 import { RecordPage } from "./pages/Record";
@@ -33,6 +34,7 @@ export default function App() {
       <Sidebar />
 
       <div className={user ? "md:pl-56 pb-20 md:pb-0" : ""}>
+        {user && <NewsTicker />}
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />

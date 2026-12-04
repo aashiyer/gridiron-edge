@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/AuthContext";
-import type { TeamMeta } from "../lib/types";
+import type { PushStatusResponse, TeamMeta } from "../lib/types";
 import { TeamLogo } from "../components/TeamBadge";
 import { AvatarEditor } from "../components/AvatarEditor";
+import { isIosSafariTab, isPushSupported, subscribeToPush, unsubscribeFromPush } from "../lib/push";
 
 export function SettingsPage() {
   const { user, refreshUser } = useAuth();
@@ -26,10 +27,65 @@ export function SettingsPage() {
   const [pwSaving, setPwSaving] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
 
+  const [pushStatus, setPushStatus] = useState<PushStatusResponse | null>(null);
+  const [pushSports, setPushSports] = useState<"all" | "nfl" | "nba">("all");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMsg, setPushMsg] = useState<string | null>(null);
+  const [pushError, setPushError] = useState<string | null>(null);
+
   useEffect(() => {
     api.teams().then(setTeams);
     api.teams("nba").then(setNbaTeams);
+    api.pushStatus().then((st) => {
+      setPushStatus(st);
+      setPushSports(st.sports);
+    }).catch(() => {});
   }, []);
+
+  async function enablePush(sports: "all" | "nfl" | "nba" = pushSports) {
+    setPushError(null);
+    setPushMsg(null);
+    setPushBusy(true);
+    try {
+      const next = await subscribeToPush(sports);
+      setPushStatus(next);
+      setPushSports(next.sports);
+      setPushMsg("Push alerts enabled for this device.");
+    } catch (e) {
+      setPushError(e instanceof Error ? e.message : "Could not enable push alerts.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function disablePush() {
+    setPushError(null);
+    setPushMsg(null);
+    setPushBusy(true);
+    try {
+      const next = await unsubscribeFromPush();
+      setPushStatus(next);
+      setPushMsg("Push alerts disabled for this device.");
+    } catch (e) {
+      setPushError(e instanceof Error ? e.message : "Could not disable push alerts.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function sendTestPush() {
+    setPushError(null);
+    setPushMsg(null);
+    setPushBusy(true);
+    try {
+      const res = await api.pushTest();
+      setPushMsg(res.sent > 0 ? "Test notification sent!" : "No active subscription found.");
+    } catch (e) {
+      setPushError(e instanceof ApiError ? e.message : "Could not send test alert.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   async function chooseNbaTeam(abbr: string) {
     setNbaSaving(true);
@@ -113,6 +169,80 @@ export function SettingsPage() {
       </div>
 
       <AvatarEditor />
+
+      <section className="max-w-lg">
+        <h2 className="text-sm font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">Breaking News Alerts</h2>
+        <p className="text-xs text-[var(--text-muted)] mb-4">
+          Get lock-screen push notifications for NFL &amp; NBA injury, trade, and lineup news on this device.
+        </p>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm p-4 flex flex-col gap-3">
+          {isIosSafariTab() ? (
+            <div className="text-xs text-[var(--text-muted)] leading-relaxed">
+              On iPhone/iPad, tap <strong className="text-[var(--text)]">Share → Add to Home Screen</strong> first, then open Pick Six from your Home Screen to enable push notifications.
+            </div>
+          ) : !isPushSupported() ? (
+            <div className="text-xs text-[var(--text-muted)]">
+              Push notifications aren&apos;t supported in this browser.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {(["all", "nfl", "nba"] as const).map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={() => {
+                      setPushSports(opt);
+                      if (pushStatus?.subscribed) enablePush(opt);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider border transition-colors ${
+                      pushSports === opt
+                        ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
+                        : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {opt === "all" ? "NFL + NBA" : opt}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {pushStatus?.subscribed ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={pushBusy}
+                      onClick={sendTestPush}
+                      className="rounded-lg bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-[var(--accent-text)] font-semibold py-2 px-4 text-xs transition-colors disabled:opacity-60"
+                    >
+                      {pushBusy ? "…" : "Send test alert"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pushBusy}
+                      onClick={disablePush}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] font-medium py-2 px-4 text-xs transition-colors disabled:opacity-60"
+                    >
+                      Disable alerts
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={() => enablePush(pushSports)}
+                    className="rounded-lg bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-[var(--accent-text)] font-semibold py-2 px-4 text-xs transition-colors disabled:opacity-60"
+                  >
+                    {pushBusy ? "…" : "Enable push alerts"}
+                  </button>
+                )}
+              </div>
+              {pushError && <div className="text-xs text-[var(--destructive)]">{pushError}</div>}
+              {pushMsg && <div className="text-xs text-emerald-400">{pushMsg}</div>}
+            </>
+          )}
+        </div>
+      </section>
 
       <section className="max-w-sm">
         <h2 className="text-sm font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4">Display Name</h2>

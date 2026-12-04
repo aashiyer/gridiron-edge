@@ -632,3 +632,10 @@ export interface NewsTickerResponse {
   items: NewsTickerItem[];
   updated_at: string;
 }
+
+export interface PushStatusResponse {
+  configured: boolean;
+  subscribed: boolean;
+  subscription_count: number;
+  sports: "all" | "nfl" | "nba";
+}

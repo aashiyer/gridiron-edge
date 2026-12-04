@@ -17,6 +17,7 @@ import type {
   PowerRankingEntry,
   AdminUser,
   NewsTickerResponse,
+  PushStatusResponse,
 } from "./types";
 
 const BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -232,4 +233,11 @@ export const api = {
     }),
   newsTicker: (sport: "nfl" | "nba" | "all" = "all", limit = 20) =>
     req<NewsTickerResponse>(`/news/ticker?sport=${sport}&limit=${limit}`),
+  pushVapidKey: () => req<{ public_key: string; configured: boolean }>(`/news/push/vapid-key`),
+  pushStatus: () => req<PushStatusResponse>(`/news/push/status`),
+  pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; sports: "all" | "nfl" | "nba" }) =>
+    req<PushStatusResponse>(`/news/push/subscribe`, { method: "POST", body: JSON.stringify(body) }),
+  pushUnsubscribe: (endpoint: string) =>
+    req<PushStatusResponse>(`/news/push/unsubscribe`, { method: "POST", body: JSON.stringify({ endpoint }) }),
+  pushTest: () => req<{ sent: number }>(`/news/push/test`, { method: "POST" }),
 };

@@ -198,6 +198,13 @@ def run_nba_schedule():
     pull(days_back=0, days_ahead=60)
 
 
+def run_news_push():
+    from backend.push import dispatch_news_alerts
+
+    res = dispatch_news_alerts()
+    print(f"Dispatched {res['alerts']} breaking alert(s) to {res['sent']} subscription(s).")
+
+
 JOBS = {
     "odds": run_odds,
     "season": run_season,
@@ -209,6 +216,7 @@ JOBS = {
     "ngs_stats": run_ngs_stats,
     "nba": run_nba,
     "nba_schedule": run_nba_schedule,
+    "news_push": run_news_push,
     "recs": run_recs,
     "recs_all": lambda: run_recs(days=None),
     "snapshots": lambda: snapshot_games(limit=500),

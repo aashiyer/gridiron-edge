@@ -9,6 +9,7 @@ name: Gridiron Edge data ticks
 #                  connection string
 on:
   schedule:
+    - cron: "*/5 * * * *"    # breaking NFL/NBA news push alerts
     - cron: "*/15 * * * *"   # odds + auto-grade
     - cron: "0 * * * *"      # full-season schedule/odds sweep
     - cron: "0 */6 * * *"    # FPI ratings
@@ -29,13 +30,15 @@ on:
         description: "Job to run manually"
         required: true
         type: choice
-        options: [odds, season, fpi, depth, weather, qb_starters, pbp_stats, ngs_stats, recs, recs_all, snapshots, nba, nba_schedule]
+        options: [news_push, odds, season, fpi, depth, weather, qb_starters, pbp_stats, ngs_stats, recs, recs_all, snapshots, nba, nba_schedule]
 
 jobs:
   tick:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
     steps:
       - name: Determine job from schedule
         id: job
@@ -45,6 +48,7 @@ jobs:
             exit 0
           fi
           case "${{ github.event.schedule }}" in
+            "*/5 * * * *") echo "name=news_push" >> "$GITHUB_OUTPUT" ;;
             "*/15 * * * *") echo "name=odds" >> "$GITHUB_OUTPUT" ;;
             "0 * * * *") echo "name=season" >> "$GITHUB_OUTPUT" ;;
             "0 */6 * * *") echo "name=fpi" >> "$GITHUB_OUTPUT" ;;

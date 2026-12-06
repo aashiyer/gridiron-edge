@@ -231,11 +231,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ new_password: newPassword }),
     }),
-  newsTicker: (sport: "nfl" | "nba" | "all" = "all", limit = 20) =>
+  newsTicker: (sport: "nfl" | "nba" | "soccer" | "all" = "all", limit = 20) =>
     req<NewsTickerResponse>(`/news/ticker?sport=${sport}&limit=${limit}`),
   pushVapidKey: () => req<{ public_key: string; configured: boolean }>(`/news/push/vapid-key`),
   pushStatus: () => req<PushStatusResponse>(`/news/push/status`),
-  pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; sports: "all" | "nfl" | "nba" }) =>
+  pushSubscribe: (body: { endpoint: string; keys: { p256dh: string; auth: string }; sports: "all" | "nfl" | "nba" | "soccer" }) =>
     req<PushStatusResponse>(`/news/push/subscribe`, { method: "POST", body: JSON.stringify(body) }),
   pushUnsubscribe: (endpoint: string) =>
     req<PushStatusResponse>(`/news/push/unsubscribe`, { method: "POST", body: JSON.stringify({ endpoint }) }),

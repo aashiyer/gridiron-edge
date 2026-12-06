@@ -11,7 +11,7 @@ from pywebpush import WebPushException, webpush
 from backend.bluesky_news import get_ticker_news
 from backend.database import db_session
 
-VALID_SPORTS = ("all", "nfl", "nba")
+VALID_SPORTS = ("all", "nfl", "nba", "soccer")
 ALERT_LOOKBACK_HOURS = 2
 
 _BREAKING_RE = re.compile(

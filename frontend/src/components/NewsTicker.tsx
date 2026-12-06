@@ -5,7 +5,7 @@ import { useSport } from "../lib/SportContext";
 import { usePolling } from "../lib/usePolling";
 import type { NewsTickerItem } from "../lib/types";
 
-type TickerFilter = "all" | "nfl" | "nba";
+type TickerFilter = "all" | "nfl" | "nba" | "soccer";
 
 function timeAgo(iso: string): string {
   const ts = Date.parse(iso);
@@ -57,7 +57,7 @@ export function NewsTicker() {
       <div className="flex items-center gap-1.5 sm:gap-2 pl-2.5 sm:pl-3 pr-2 sm:pr-2.5 border-r border-[var(--border)] shrink-0 h-full bg-[var(--card)]">
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
         <div className="flex items-center gap-0.5" role="tablist" aria-label="News ticker sport filter">
-          {(["all", "nfl", "nba"] as const).map((opt) => (
+          {(["all", "nfl", "nba", "soccer"] as const).map((opt) => (
             <button
               key={opt}
               type="button"

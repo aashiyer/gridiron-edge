@@ -19,6 +19,7 @@ REQUEST_TIMEOUT_SECONDS = 8
 BLUESKY_SOURCES: dict[str, list[str]] = {
     "nfl": ["insidenflnews.bsky.social"],
     "nba": ["insidenbanews.bsky.social", "shamsbot.bsky.social"],
+    "soccer": ["david-ornstein.bsky.social", "plnews.publishers.blue"],
 }
 
 _CACHE: dict[tuple[str, int], tuple[float, list[dict]]] = {}
@@ -28,6 +29,7 @@ _INGAME_EXCLUDE_RE = re.compile(
     r"\bmisses the \d+-yard\b|\bmakes the \d+-yard\b|\bfield goal\b|\bextra point\b|"
     r"\btouchdown\b|\b4-point play\b|\b3-pointer\b|\bbuzzer beater\b|\bcelly\b|"
     r"\bhalftime\b|\bfinal score\b|\binterception\b|\bfumble\b|"
+    r"^(?:HT|FT|GOAL)\s*:|"
     r"\breturned to (?:today's|tonight's|sunday's|monday's|tuesday's|wednesday's|thursday's|friday's|saturday's) game\b|"
     r"\bexited (?:today's|tonight's|sunday's|monday's|tuesday's|wednesday's|thursday's|friday's|saturday's) game\b|"
     r"\blimped off\b|\bhappy thanksgiving\b|\bmerry christmas\b|\bhappy new year\b|"
@@ -39,14 +41,16 @@ _INGAME_EXCLUDE_RE = re.compile(
 _NEWS_INJURY_RE = re.compile(
     r"\b("
     r"injur(?:y|ies|ed)|out|ir|injured reserve|pup|nfi|questionable|doubtful|probable|"
-    r"inactive|cleared|protocol|concussion|surgery|fracture|sprain|strain|tear|torn|"
+    r"inactive|cleared|protocol|concussion|surgery|fracture|sprain|strain|tear|torn|acl|"
     r"hamstring|ankle|knee|shoulder|hip|wrist|back|calf|quad|groin|illness|personal|"
     r"practice|travel|activated|designated to return|return to action|"
     r"expected to return|expected to miss|ruled out|will start|won't play|sidelined|"
-    r"trade|traded|signing|signed|sign|extension|contract|waived|claimed|released|cut|"
-    r"suspended|suspension|fined|fired|hired|coach|coaching|gm|"
-    r"schefter|rapoport|rap:|pelissero|garafolo|russini|shams|stein|haynes|"
-    r"breaking|status alert"
+    r"trade|traded|transfer|loan|bid|deal|agreement|signing|signed|sign|extension|contract|"
+    r"waived|claimed|released|cut|activate option|leaves role|"
+    r"suspended|suspension|ban|fined|fired|hired|sacked|appointed|manager|coach|coaching|gm|"
+    r"director of football|approached|talks|appeal|sanctions|charges|"
+    r"schefter|rapoport|rap:|pelissero|garafolo|russini|shams|stein|haynes|ornstein|"
+    r"breaking|excl|exclusive|status alert"
     r")\b",
     re.IGNORECASE,
 )
@@ -108,8 +112,8 @@ def _fetch_handle(sport: str, handle: str, limit: int) -> list[dict]:
 
 
 def get_ticker_news(sport: str = "all", limit: int = 20) -> dict:
-    """Return cached news & injury items for 'nfl', 'nba', or 'all'."""
-    normalized = sport if sport in ("nfl", "nba", "all") else "all"
+    """Return cached news & injury items for 'nfl', 'nba', 'soccer', or 'all'."""
+    normalized = sport if sport in ("nfl", "nba", "soccer", "all") else "all"
     clamped_limit = max(1, min(limit, 50))
     cache_key = (normalized, clamped_limit)
 
@@ -121,7 +125,7 @@ def get_ticker_news(sport: str = "all", limit: int = 20) -> dict:
             "updated_at": datetime.fromtimestamp(cached[0], tz=timezone.utc).isoformat(),
         }
 
-    sports_to_fetch = ("nfl", "nba") if normalized == "all" else (normalized,)
+    sports_to_fetch = ("nfl", "nba", "soccer") if normalized == "all" else (normalized,)
     fetch_per_source = max(25, clamped_limit * 2)
 
     combined: list[dict] = []

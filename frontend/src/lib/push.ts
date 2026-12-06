@@ -32,7 +32,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
-export async function subscribeToPush(sports: "all" | "nfl" | "nba"): Promise<PushStatusResponse> {
+export async function subscribeToPush(sports: "all" | "nfl" | "nba" | "soccer"): Promise<PushStatusResponse> {
   if (!isPushSupported()) {
     throw new Error("Push notifications are not supported in this browser.");
   }

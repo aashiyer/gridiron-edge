@@ -5,7 +5,7 @@ import { useSport } from "../lib/SportContext";
 import { usePolling } from "../lib/usePolling";
 import type { NewsTickerItem } from "../lib/types";
 
-type NewsFilter = "all" | "nfl" | "nba";
+type NewsFilter = "all" | "nfl" | "nba" | "soccer";
 
 function formatTimestamp(iso: string): string {
   const dt = new Date(iso);
@@ -34,7 +34,7 @@ export function NewsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const paramSport = searchParams.get("sport");
   const initialFilter: NewsFilter =
-    paramSport === "nfl" || paramSport === "nba" || paramSport === "all" ? paramSport : sport;
+    paramSport === "nfl" || paramSport === "nba" || paramSport === "soccer" || paramSport === "all" ? paramSport : sport;
 
   const [filter, setFilter] = useState<NewsFilter>(initialFilter);
   const [items, setItems] = useState<NewsTickerItem[]>([]);
@@ -78,7 +78,7 @@ export function NewsPage() {
         </div>
 
         <div className="flex items-center gap-1 p-1 rounded-lg border border-[var(--border)] bg-[var(--card)]" role="tablist">
-          {(["all", "nfl", "nba"] as const).map((opt) => (
+          {(["all", "nfl", "nba", "soccer"] as const).map((opt) => (
             <button
               key={opt}
               type="button"

@@ -28,7 +28,7 @@ export function SettingsPage() {
   const [showPasswords, setShowPasswords] = useState(false);
 
   const [pushStatus, setPushStatus] = useState<PushStatusResponse | null>(null);
-  const [pushSports, setPushSports] = useState<"all" | "nfl" | "nba">("all");
+  const [pushSports, setPushSports] = useState<"all" | "nfl" | "nba" | "soccer">("all");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState<string | null>(null);
   const [pushError, setPushError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function SettingsPage() {
     }).catch(() => {});
   }, []);
 
-  async function enablePush(sports: "all" | "nfl" | "nba" = pushSports) {
+  async function enablePush(sports: "all" | "nfl" | "nba" | "soccer" = pushSports) {
     setPushError(null);
     setPushMsg(null);
     setPushBusy(true);
@@ -187,7 +187,7 @@ export function SettingsPage() {
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                {(["all", "nfl", "nba"] as const).map((opt) => (
+                {(["all", "nfl", "nba", "soccer"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
@@ -202,7 +202,7 @@ export function SettingsPage() {
                         : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]"
                     }`}
                   >
-                    {opt === "all" ? "NFL + NBA" : opt}
+                    {opt === "all" ? "All Sports" : opt}
                   </button>
                 ))}
               </div>

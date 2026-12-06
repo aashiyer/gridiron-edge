@@ -621,7 +621,7 @@ export interface PlayerDetail {
 
 export interface NewsTickerItem {
   id: string;
-  sport: "nfl" | "nba";
+  sport: "nfl" | "nba" | "soccer";
   source: string;
   text: string;
   created_at: string;
@@ -637,5 +637,5 @@ export interface PushStatusResponse {
   configured: boolean;
   subscribed: boolean;
   subscription_count: number;
-  sports: "all" | "nfl" | "nba";
+  sports: "all" | "nfl" | "nba" | "soccer";
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useSport } from "../lib/SportContext";
 import { usePolling } from "../lib/usePolling";
@@ -19,6 +20,7 @@ function timeAgo(iso: string): string {
 
 export function NewsTicker() {
   const { sport } = useSport();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<TickerFilter>(sport);
   const [items, setItems] = useState<NewsTickerItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,24 +30,27 @@ export function NewsTicker() {
     setFilter(sport);
   }, [sport]);
 
-  const fetchNews = useCallback(async () => {
+  const fetchNews = useCallback(async (activeFilter: TickerFilter) => {
     try {
-      const res = await api.newsTicker(filter, 20);
+      const res = await api.newsTicker(activeFilter, 20);
       setItems(res.items);
     } catch {
       // Keep previous items on transient errors
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
-    fetchNews();
-  }, [fetchNews]);
+    setItems([]);
+    setLoading(true);
+    fetchNews(filter);
+  }, [filter, fetchNews]);
 
-  usePolling(fetchNews, 60_000, true);
+  usePolling(() => fetchNews(filter), 60_000, true);
 
-  const durationSeconds = Math.max(40, items.length * 6.5);
+  const totalChars = items.reduce((sum, item) => sum + item.text.length + 14, 0);
+  const durationSeconds = Math.max(30, Math.round(totalChars / 13));
 
   return (
     <div className="sticky top-12 md:top-0 z-10 h-9 border-b border-[var(--border)] bg-[var(--bg)] flex items-center text-[11px] sm:text-[12px] select-none">
@@ -80,13 +85,19 @@ export function NewsTicker() {
         </button>
       </div>
 
-      <div className="ticker-wrap flex-1 overflow-hidden h-full flex items-center">
+      <button
+        type="button"
+        onClick={() => navigate(`/news?sport=${filter}`)}
+        title="Click to view all news & injury updates"
+        className="ticker-wrap flex-1 overflow-hidden h-full flex items-center text-left cursor-pointer"
+      >
         {loading && items.length === 0 ? (
-          <span className="px-3 sm:px-4 text-[11px] text-[var(--text-faint)]">Loading breaking news...</span>
+          <span className="px-3 sm:px-4 text-[11px] text-[var(--text-faint)]">Loading news &amp; injuries...</span>
         ) : items.length === 0 ? (
-          <span className="px-3 sm:px-4 text-[11px] text-[var(--text-faint)]">No recent alerts available.</span>
+          <span className="px-3 sm:px-4 text-[11px] text-[var(--text-faint)]">No recent news or injury alerts.</span>
         ) : (
           <div
+            key={filter}
             className="ticker-track items-center"
             style={
               {
@@ -100,12 +111,9 @@ export function NewsTicker() {
                 {items.map((item) => {
                   const ago = timeAgo(item.created_at);
                   return (
-                    <a
+                    <span
                       key={`${dup}-${item.id}`}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 text-[var(--text-muted)] hover:text-[var(--text)] active:text-[var(--text)] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 text-[var(--text-muted)] whitespace-nowrap"
                     >
                       <span className="text-[10px] font-semibold uppercase tracking-[0.12em] px-1 py-0.2 border border-[var(--border)] text-[var(--text-faint)]">
                         {item.sport}
@@ -113,14 +121,14 @@ export function NewsTicker() {
                       {ago && <span className="text-[10px] text-[var(--text-faint)] tabular-nums">{ago}</span>}
                       <span className="text-[11px] sm:text-[12px] text-[var(--text)]">{item.text}</span>
                       <span className="text-[var(--text-faint)] pl-1.5 sm:pl-2">•</span>
-                    </a>
+                    </span>
                   );
                 })}
               </div>
             ))}
           </div>
         )}
-      </div>
+      </button>
     </div>
   );
 }

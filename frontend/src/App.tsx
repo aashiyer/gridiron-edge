@@ -19,6 +19,7 @@ import { PowerRankingsPage } from "./pages/PowerRankings";
 import { LoginPage } from "./pages/Login";
 import { SettingsPage } from "./pages/Settings";
 import { AdminUsersPage } from "./pages/AdminUsers";
+import { NewsPage } from "./pages/News";
 
 function RedirectToLive() {
   const { gameId } = useParams<{ gameId: string }>();
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/stats/team/:sport/:abbr" element={<ProtectedRoute><StatsTeamPage /></ProtectedRoute>} />
           <Route path="/league" element={<ProtectedRoute><LeaguePage /></ProtectedRoute>} />
           <Route path="/vs-model" element={<ProtectedRoute><VsModelPage /></ProtectedRoute>} />
+          <Route path="/news" element={<ProtectedRoute><NewsPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           {user?.is_admin && (
             <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />

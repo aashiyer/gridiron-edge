@@ -1,10 +1,12 @@
-"""Real-time NFL & NBA breaking news feed backed by Bluesky's public XRPC API.
+"""Real-time NFL & NBA news & injury feed backed by Bluesky's public XRPC API.
 
 Fetches recent posts from curated insider-mirror accounts (no auth, no API key,
-no database egress) and caches them in memory for CACHE_TTL_SECONDS.
+no database egress), filters out in-game play-by-play/highlights, and caches in
+memory for CACHE_TTL_SECONDS.
 """
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime, timezone
 
@@ -16,10 +18,49 @@ REQUEST_TIMEOUT_SECONDS = 8
 
 BLUESKY_SOURCES: dict[str, list[str]] = {
     "nfl": ["insidenflnews.bsky.social"],
-    "nba": ["insidenbanews.bsky.social"],
+    "nba": ["insidenbanews.bsky.social", "shamsbot.bsky.social"],
 }
 
 _CACHE: dict[tuple[str, int], tuple[float, list[dict]]] = {}
+
+_INGAME_EXCLUDE_RE = re.compile(
+    r"("
+    r"\bmisses the \d+-yard\b|\bmakes the \d+-yard\b|\bfield goal\b|\bextra point\b|"
+    r"\btouchdown\b|\b4-point play\b|\b3-pointer\b|\bbuzzer beater\b|\bcelly\b|"
+    r"\bhalftime\b|\bfinal score\b|\binterception\b|\bfumble\b|"
+    r"\breturned to (?:today's|tonight's|sunday's|monday's|tuesday's|wednesday's|thursday's|friday's|saturday's) game\b|"
+    r"\bexited (?:today's|tonight's|sunday's|monday's|tuesday's|wednesday's|thursday's|friday's|saturday's) game\b|"
+    r"\blimped off\b|\bhappy thanksgiving\b|\bmerry christmas\b|\bhappy new year\b|"
+    r"🔁\s*reposted\s*@|details for nba today"
+    r")",
+    re.IGNORECASE,
+)
+
+_NEWS_INJURY_RE = re.compile(
+    r"\b("
+    r"injur(?:y|ies|ed)|out|ir|injured reserve|pup|nfi|questionable|doubtful|probable|"
+    r"inactive|cleared|protocol|concussion|surgery|fracture|sprain|strain|tear|torn|"
+    r"hamstring|ankle|knee|shoulder|hip|wrist|back|calf|quad|groin|illness|personal|"
+    r"practice|travel|activated|designated to return|return to action|"
+    r"expected to return|expected to miss|ruled out|will start|won't play|sidelined|"
+    r"trade|traded|signing|signed|sign|extension|contract|waived|claimed|released|cut|"
+    r"suspended|suspension|fined|fired|hired|coach|coaching|gm|"
+    r"schefter|rapoport|rap:|pelissero|garafolo|russini|shams|stein|haynes|"
+    r"breaking|status alert"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def is_news_or_injury(text: str) -> bool:
+    """Return True for off-field news, transactions, and injury updates; False for in-game plays."""
+    if not text:
+        return False
+    if text.isupper() and len(text) < 40:
+        return False
+    if _INGAME_EXCLUDE_RE.search(text):
+        return False
+    return bool(_NEWS_INJURY_RE.search(text))
 
 
 def _post_web_url(handle: str, uri: str) -> str:
@@ -48,7 +89,7 @@ def _fetch_handle(sport: str, handle: str, limit: int) -> list[dict]:
         if record.get("reply"):
             continue
         text = " ".join((record.get("text") or "").split()).strip()
-        if not text:
+        if not is_news_or_injury(text):
             continue
         uri = post.get("uri") or ""
         author_handle = (post.get("author") or {}).get("handle") or handle
@@ -67,7 +108,7 @@ def _fetch_handle(sport: str, handle: str, limit: int) -> list[dict]:
 
 
 def get_ticker_news(sport: str = "all", limit: int = 20) -> dict:
-    """Return cached breaking-news items for 'nfl', 'nba', or 'all'."""
+    """Return cached news & injury items for 'nfl', 'nba', or 'all'."""
     normalized = sport if sport in ("nfl", "nba", "all") else "all"
     clamped_limit = max(1, min(limit, 50))
     cache_key = (normalized, clamped_limit)
@@ -81,24 +122,34 @@ def get_ticker_news(sport: str = "all", limit: int = 20) -> dict:
         }
 
     sports_to_fetch = ("nfl", "nba") if normalized == "all" else (normalized,)
-    per_source_limit = clamped_limit if len(sports_to_fetch) == 1 else max(10, clamped_limit // 2 + 5)
+    fetch_per_source = max(25, clamped_limit * 2)
 
     combined: list[dict] = []
     for sp in sports_to_fetch:
         for handle in BLUESKY_SOURCES[sp]:
-            combined.extend(_fetch_handle(sp, handle, per_source_limit))
+            combined.extend(_fetch_handle(sp, handle, fetch_per_source))
 
     combined.sort(key=lambda item: item.get("created_at") or "", reverse=True)
-    items = combined[:clamped_limit]
 
-    if items or not cached:
-        _CACHE[cache_key] = (now, items)
+    deduped: list[dict] = []
+    seen_prefixes: set[str] = set()
+    for item in combined:
+        prefix = re.sub(r"\W+", "", item["text"].lower())[:64]
+        if prefix in seen_prefixes:
+            continue
+        seen_prefixes.add(prefix)
+        deduped.append(item)
+        if len(deduped) >= clamped_limit:
+            break
+
+    if deduped or not cached:
+        _CACHE[cache_key] = (now, deduped)
         ts = now
     else:
-        items = cached[1]
+        deduped = cached[1]
         ts = cached[0]
 
     return {
-        "items": items,
+        "items": deduped,
         "updated_at": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
     }

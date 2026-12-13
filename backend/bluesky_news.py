@@ -41,16 +41,19 @@ _INGAME_EXCLUDE_RE = re.compile(
 _NEWS_INJURY_RE = re.compile(
     r"\b("
     r"injur(?:y|ies|ed)|out|ir|injured reserve|pup|nfi|questionable|doubtful|probable|"
-    r"inactive|cleared|protocol|concussion|surgery|fracture|sprain|strain|tear|torn|acl|"
-    r"hamstring|ankle|knee|shoulder|hip|wrist|back|calf|quad|groin|illness|personal|"
+    r"inactive|cleared|protocol|concussion|surgery|surgeries|fractur(?:e|ed|ing)|"
+    r"sprain(?:ed)?|strain(?:ed)?|tear(?:s|ing)?|torn|acl|mcl|pcl|meniscus|achilles|"
+    r"hamstring|ankle|knee|shoulder|hip|wrist|thumb|finger|elbow|rib|ribs|back|calf|quad|groin|"
+    r"illness|personal|splint|day[- ]to[- ]day|week[- ]to[- ]week|out indefinitely|shut down|"
     r"practice|travel|activated|designated to return|return to action|"
     r"expected to return|expected to miss|ruled out|will start|won't play|sidelined|"
-    r"trade|traded|transfer|loan|bid|deal|agreement|signing|signed|sign|extension|contract|"
-    r"waived|claimed|released|cut|activate option|leaves role|"
-    r"suspended|suspension|ban|fined|fired|hired|sacked|appointed|manager|coach|coaching|gm|"
+    r"trad(?:e|ed|ing)|acquir(?:e|ed|ing)|transfer|loan|bid|deal|agreement|"
+    r"sign(?:s|ed|ing)?|extension|contract|waiv(?:e|ed|ing)|claim(?:ed|ing)?|releas(?:e|ed|ing)|cut|"
+    r"activate option|leaves role|"
+    r"suspend(?:ed|s)?|suspension|ban|fined|fine|fired|hired|sacked|appointed|manager|coach|coaching|gm|"
     r"director of football|approached|talks|appeal|sanctions|charges|"
     r"schefter|rapoport|rap:|pelissero|garafolo|russini|shams|stein|haynes|ornstein|"
-    r"breaking|excl|exclusive|status alert"
+    r"breaking|excl|exclusive|status alert|just in:|sources:"
     r")\b",
     re.IGNORECASE,
 )
@@ -59,6 +62,8 @@ _NEWS_INJURY_RE = re.compile(
 def is_news_or_injury(text: str) -> bool:
     """Return True for off-field news, transactions, and injury updates; False for in-game plays."""
     if not text:
+        return False
+    if text[0].islower():
         return False
     if text.isupper() and len(text) < 40:
         return False
@@ -129,9 +134,18 @@ def get_ticker_news(sport: str = "all", limit: int = 20) -> dict:
     fetch_per_source = max(25, clamped_limit * 2)
 
     combined: list[dict] = []
-    for sp in sports_to_fetch:
-        for handle in BLUESKY_SOURCES[sp]:
-            combined.extend(_fetch_handle(sp, handle, fetch_per_source))
+    if normalized == "all":
+        per_sport_cap = max(5, clamped_limit // len(sports_to_fetch) + 2)
+        for sp in sports_to_fetch:
+            sp_items: list[dict] = []
+            for handle in BLUESKY_SOURCES[sp]:
+                sp_items.extend(_fetch_handle(sp, handle, fetch_per_source))
+            sp_items.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+            combined.extend(sp_items[:per_sport_cap])
+    else:
+        for sp in sports_to_fetch:
+            for handle in BLUESKY_SOURCES[sp]:
+                combined.extend(_fetch_handle(sp, handle, fetch_per_source))
 
     combined.sort(key=lambda item: item.get("created_at") or "", reverse=True)
 
